@@ -1,0 +1,10 @@
+.env
+.venv/
+.preview-deps/
+.ruff_cache/
+__pycache__/
+*.pyc
+.pytest_cache/
+database/*.db
+static/uploads/*
+!static/uploads/.gitkeep
