@@ -1,0 +1,124 @@
+{% from "icons.html" import icon %}
+{% set home=url_for('dashboard' if g.current_user else 'index') %}
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{% block title %}BharatLens — Intelligent Travel Discovery{% endblock %}</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Manrope:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/css/style.css">
+<link rel="stylesheet" href="/static/css/journey.css">
+{% if map_points is defined %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+{% endif %}
+<script defer src="/static/js/script.js"></script>
+</head>
+<body class="{{request.endpoint}}" data-account="{{g.current_user.id if g.current_user else 'guest'}}">
+<div id="scrollProgress" class="scroll-progress" aria-hidden="true"></div>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="site-header">
+  <div class="container nav-bar">
+    <a class="brand" href="{{home}}">
+      {{icon('logo',32)}}
+      <span>Bharat<span>Lens</span></span>
+    </a>
+    <button id="mobileMenuBtn" class="mobile-menu-btn" aria-label="Menu" aria-controls="navLinks" aria-expanded="false">☰</button>
+    <nav class="nav-links" id="navLinks" aria-label="Primary navigation">
+      <a class="nav-link discover" href="{{home}}#explore">{{icon('compass',17)}} Explore</a>
+      <button class="nav-link" id="help" type="button">{{icon('info',17)}} How it works</button>
+      <a class="nav-link saved" href="{{home}}#saved">{{icon('heart',17)}} Saved</a>
+      {% if g.current_user %}
+        <a class="nav-link {{ 'active-route' if request.endpoint == 'friends' }}" href="/friends">{{icon('users',17)}} Friends</a>
+        <a class="nav-link account {{ 'active-route' if request.endpoint == 'profile' }}" href="/profile">{{icon('user',17)}} {{g.current_user.username}}</a>
+        <a class="btn btn-primary" href="/upload">{{icon('camera',18)}} Upload</a>
+      {% else %}
+        <a class="nav-link account {{ 'active-route' if request.endpoint == 'login' }}" href="/login">{{icon('user',17)}} Sign in</a>
+        <a class="btn btn-primary" href="/register">Get started {{icon('right',18)}}</a>
+      {% endif %}
+    </nav>
+  </div>
+</header>
+
+<main id="main" class="page-main">
+  <div class="container">
+    {% for category,message in get_flashed_messages(with_categories=true) %}
+      <div role="status" class="flash flash-{{category}}">
+        {{ icon('warning' if category == 'error' else 'info', 18) }}
+        <span>{{message}}</span>
+      </div>
+    {% endfor %}
+    {% block content %}{% endblock %}
+  </div>
+</main>
+
+<dialog id="guide" aria-labelledby="guideTitle">
+  <form method="dialog"><button class="icon-close-btn" aria-label="Close">{{icon('close',18)}}</button></form>
+  <span class="eyebrow">{{icon('compass',14)}} How BharatLens Works</span>
+  <h2 id="guideTitle">From photograph to verified travel guide</h2>
+  <ol class="timeline-steps">
+    <li class="timeline-step">
+      <span class="timeline-num">1</span>
+      <div>
+        <strong>Photo Upload</strong>
+        <p class="muted" style="margin:2px 0 0;">Choose a travel photo or paste a public image URL, with optional EXIF or device GPS.</p>
+      </div>
+    </li>
+    <li class="timeline-step">
+      <span class="timeline-num">2</span>
+      <div>
+        <strong>AI Visual Recognition</strong>
+        <p class="muted" style="margin:2px 0 0;">Gemini Vision inspects landmarks, signage, architecture, and regional visual clues worldwide.</p>
+      </div>
+    </li>
+    <li class="timeline-step">
+      <span class="timeline-num">3</span>
+      <div>
+        <strong>Location Verification</strong>
+        <p class="muted" style="margin:2px 0 0;">Matches verified destinations in the 50-place India guide or resolves coordinates online via Nominatim &amp; Wikipedia.</p>
+      </div>
+    </li>
+    <li class="timeline-step">
+      <span class="timeline-num">4</span>
+      <div>
+        <strong>Nearby Discovery</strong>
+        <p class="muted" style="margin:2px 0 0;">Surfaces nearby sights with authentic photos, hotels, and categorized bus, rail, metro, ferry, and airport hubs.</p>
+      </div>
+    </li>
+    <li class="timeline-step">
+      <span class="timeline-num">5</span>
+      <div>
+        <strong>Interactive Travel Recommendations</strong>
+        <p class="muted" style="margin:2px 0 0;">Explore plotted Leaflet maps, directions, friend activity, and curated India travel guides.</p>
+      </div>
+    </li>
+  </ol>
+  <div class="btn-row">
+    <a class="btn btn-primary" href="/upload">{{icon('camera',18)}} Try a photo {{icon('right',18)}}</a>
+  </div>
+</dialog>
+
+<footer class="site-footer">
+  <div class="container footer-inner">
+    <div>
+      <div class="footer-brand">BharatLens</div>
+      <div style="margin-top:4px;">AI-Enhanced Photo Travel Discovery &middot; Gemini Vision, Wikipedia &amp; OpenStreetMap</div>
+    </div>
+    <div class="footer-links">
+      <a href="{{home}}#explore">Explore Guides</a>
+      <a href="/upload">Identify Photo</a>
+      {% if g.current_user %}
+        <a href="/friends">Travel Circle</a>
+        <a href="/profile">Preferences</a>
+      {% else %}
+        <a href="/login">Sign in</a>
+      {% endif %}
+    </div>
+  </div>
+</footer>
+</body>
+</html>

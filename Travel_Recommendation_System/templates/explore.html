@@ -1,0 +1,116 @@
+<script defer src="/static/js/qrcode.min.js"></script>
+<section class="hero" aria-label="Featured destinations">
+  {% for id,title in [('dal_lake','Dal Lake, Kashmir'),('alleppey','Alleppey, Kerala'),('amber_fort','Amber Fort, Rajasthan'),('athirappilly','Athirappilly, Kerala')] %}
+  <img class="scene {{ 'current' if loop.first }}" src="/static/images/destinations/{{id}}.jpg" alt="{{title}}" data-title="{{title}}" fetchpriority="{{ 'high' if loop.first else 'low' }}">
+  {% endfor %}
+  <div class="container hero-inner">
+    <div class="kicker">{{icon('spark',16)}} AI-Powered Travel Discovery</div>
+    <h1>Every Photo Has a Destination.<br><em>Discover it in seconds.</em></h1>
+    <p>Upload a photo, discover its location and explore curated India guides, authentic nearby sights, hotels and transit routes around it.</p>
+    <div class="btn-row">
+      {% if request.endpoint == 'dashboard' %}
+      <button class="btn btn-primary" id="quick" type="button">{{icon('camera',20)}} Upload photo</button>
+      {% else %}
+      <a class="btn btn-primary" href="{{url_for('upload') if g.current_user else url_for('login', next=url_for('upload'))}}">{{icon('camera',20)}} Upload photo</a>
+      {% endif %}
+      <button class="btn glass" id="openQrBtn" type="button">{{icon('qr',18)}} Scan QR</button>
+      <a class="btn glass" href="#explore">{{icon('compass',18)}} Browse guides</a>
+    </div>
+    <div class="scene-nav">
+      <div class="dots">{% for i in range(4) %}<button type="button" aria-label="Show image {{i+1}}" aria-pressed="{{'true' if not i else 'false'}}"></button>{% endfor %}</div>
+      <span aria-live="polite">{{icon('pin',16)}} <b id="place">Dal Lake, Kashmir</b></span>
+      <button class="glass" type="button" aria-label="Previous image" data-step="-1">{{icon('left',18)}}</button>
+      <button class="glass" type="button" aria-label="Next image" data-step="1">{{icon('right',18)}}</button>
+    </div>
+  </div>
+</section>
+
+<div class="bento-strip" aria-label="Platform capabilities">
+  <div class="bento-item accent reveal-on-scroll" data-spotlight>
+    <div class="bento-icon">{{icon('camera',20)}}</div>
+    <div>
+      <h3>Visual Landmark AI</h3>
+      <p>Identifies monuments, natural wonders, and regional architecture directly from photos.</p>
+    </div>
+  </div>
+  <div class="bento-item reveal-on-scroll" data-spotlight>
+    <div class="bento-icon">{{icon('shield',20)}}</div>
+    <div>
+      <h3>Verified Coordinates</h3>
+      <p>Cross-checks EXIF GPS against OpenStreetMap Nominatim &amp; Wikipedia before mapping.</p>
+    </div>
+  </div>
+  <div class="bento-item reveal-on-scroll" data-spotlight>
+    <div class="bento-icon">{{icon('hotel',20)}}</div>
+    <div>
+      <h3>Stays &amp; Authentic Sights</h3>
+      <p>Surfaces nearby attractions with verified imagery alongside nearby hotel directories.</p>
+    </div>
+  </div>
+  <div class="bento-item reveal-on-scroll" data-spotlight>
+    <div class="bento-icon">{{icon('route',20)}}</div>
+    <div>
+      <h3>Multi-Modal Transit</h3>
+      <p>Finds closest bus stops, metro, rail junctions, ferry terminals, and airports.</p>
+    </div>
+  </div>
+</div>
+
+<section id="explore">
+  <div class="section-head">
+    <div>
+      <span class="eyebrow">{{icon('globe',14)}} Curated Destinations</span>
+      <h2>Explore destinations</h2>
+    </div>
+    <label class="finder">{{icon('search',18)}}<input type="search" id="directorySearch" aria-label="Search destinations" placeholder="Search places, states or categories"></label>
+  </div>
+  <div class="filter-row">
+    <div class="regions" role="group" aria-label="Region">
+    {% for region in ['All','North','South','East','West'] %}
+      <button type="button" class="seg-btn {{'active' if loop.first}}" data-region-filter="{{region}}">{% if loop.first %}{{icon('grid',15)}} All regions{% else %}{{region}} India{% endif %}</button>
+    {% endfor %}
+    </div>
+    <span class="badge" id="directoryCountLabel" aria-live="polite"></span>
+  </div>
+  <div class="places">
+  {% for dest in featured %}
+    <article data-region-card="{{dest.region}}" data-search-text="{{dest.name}} {{dest.state}} {{dest.category}} {{dest.region}}" data-key="{{dest.id}}" data-spotlight>
+      <a href="{{url_for('destination_detail',dest_id=dest.id)}}" {% if not g.current_user %}data-summary="{{dest.description}}" aria-haspopup="dialog"{% endif %}>
+        <div class="card-img-wrap"><img class="card-img" src="{{dest.image_url}}" loading="lazy" alt="{{dest.name}}"></div>
+        <div class="place-line"><h3>{{dest.name}}</h3><strong><i>&#9733;</i> {{'%.1f'|format(dest.avg_rating)}}</strong></div>
+        <div class="location">{{icon('pin',15)}} {{dest.state}} &middot; {{dest.category|capitalize}}</div>
+        <small>{{dest.best_season}}</small>
+      </a>
+      <button type="button" class="save" aria-label="Save {{dest.name}}" aria-pressed="false">{{icon('heart',18)}}</button>
+    </article>
+  {% endfor %}
+  </div>
+  <div class="center">
+    <p id="nothing" class="muted" hidden></p>
+    <button id="reset" type="button" hidden class="btn btn-secondary">Show all regions</button>
+    <button id="toggleAllCardsBtn" type="button" class="btn btn-secondary">View all destinations</button>
+  </div>
+</section>
+
+{% if not g.current_user %}
+<dialog id="previewPlace" aria-labelledby="previewTitle">
+  <form method="dialog"><button class="save" aria-label="Close">{{icon('close',18)}}</button></form>
+  <img alt="">
+  <div class="card-body">
+    <span class="badge badge-teal" style="align-self:flex-start;margin-bottom:8px;"></span>
+    <h2 id="previewTitle"></h2>
+    <p class="muted" style="margin:8px 0 12px;"></p>
+    <strong style="display:block;font-size:0.88rem;color:var(--teal-hover);margin-bottom:18px;"></strong>
+    <a class="btn btn-primary">Sign in for the full guide {{icon('right',18)}}</a>
+  </div>
+</dialog>
+{% endif %}
+
+<dialog id="qrModal" aria-labelledby="qrTitle">
+  <form method="dialog" style="float:right;"><button class="icon-close-btn" aria-label="Close">{{icon('close',18)}}</button></form>
+  <span class="eyebrow">{{icon('qr',14)}} Mobile Companion</span>
+  <h2 id="qrTitle">Open on your phone</h2>
+  <p class="muted">Scan to sign in on mobile. Your phone must be able to reach this address.</p>
+  <div id="qrBox"></div>
+  <form method="dialog"><button class="btn btn-secondary">Close</button></form>
+</dialog>
